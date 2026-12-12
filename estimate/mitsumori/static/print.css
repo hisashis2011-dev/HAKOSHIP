@@ -1,0 +1,13 @@
+body{margin:0;background:#e9edf1;font:12px/1.5 "Hiragino Mincho ProN","Yu Mincho","MS PMincho",serif;color:#111}
+.bar{position:sticky;top:0;background:#10242f;color:#fff;padding:8px 16px;font:13px sans-serif}.bar a{color:#cfe}.bar button{padding:4px 12px;margin-right:12px}
+.warnb{background:#b7791f;padding:2px 10px;border-radius:10px;margin-left:12px}.errb{background:#c0392b;padding:2px 10px;border-radius:10px;margin-left:12px}.okb{background:#2f855a;padding:2px 10px;border-radius:10px;margin-left:12px}
+.page{width:210mm;min-height:297mm;margin:12px auto;background:#fff;padding:16mm 16mm;box-sizing:border-box;position:relative;page-break-after:always;box-shadow:0 1px 6px #0003}
+.page.draft::before{content:"下書き";position:absolute;top:40%;left:20%;font-size:110px;color:#c0392b22;transform:rotate(-25deg);pointer-events:none}
+h1{text-align:center;letter-spacing:.5em;font-size:26px;margin:0 0 14px;border-bottom:3px double #111;padding-bottom:6px}h2{font-size:18px;letter-spacing:.3em;margin:0 0 10px}h2 .sub{font-size:12px;letter-spacing:0;margin-left:12px;color:#555}
+.meta{text-align:right}.to .client{font-size:20px;border-bottom:1px solid #111;display:inline-block;min-width:60%;margin-top:8px}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #777;padding:3px 6px}th{background:#f1f1f1;font-weight:600}.n{text-align:right;font-variant-numeric:tabular-nums}
+.cover th{width:22%}.grand{border:2px solid #111;padding:8px 14px;display:flex;justify-content:space-between;align-items:baseline;margin:12px 0}.grand b{font-size:26px}
+.tot{width:60%;margin-left:auto}.tot .g td,.det .g td{font-weight:700;background:#f7f7f7}.det td.n{white-space:nowrap}.det .grp td{background:#e7edf3;font-weight:700}.det .sub td{background:#fafafa;font-weight:600}.ph{color:#555;font-size:10px}
+.co{margin-top:24px;text-align:right}.rem{margin-top:16px;border:1px solid #999;padding:8px;white-space:pre-wrap}.foot{font-size:10px;color:#555}
+@media print{body{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none;width:auto;min-height:0}}
+@page{size:A4;margin:10mm}

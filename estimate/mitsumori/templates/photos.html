@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block body %}
+<div class="card"><h2>現況写真の登録</h2>
+<form method="post" action="/p/{{ p.id }}/photos" enctype="multipart/form-data" class="drop">
+<input type="file" name="files" accept="image/*" multiple required>
+<select name="building_id"><option value="">棟を指定しない</option>{% for b in p.buildings %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select>
+<select name="part"><option value="">部位(あとで設定)</option>{% for x in PHOTO_PARTS %}<option>{{ x }}</option>{% endfor %}</select>
+<button class="btn">登録</button>
+<p class="small mute">登録時にPC内でピンボケ・明るさ・解像度・撮影日・重複を自動判定します(外部送信なし)。GPSなどの位置情報は保存しません。各写真に <b>面名・部位・劣化タグ</b> を付けると、見積の抜け(例: クラック写真があるのに補修が無い)を検出できます。</p></form></div>
+<div class="thumbs">
+{% for ph in photos %}{% set pf = c.findings|selectattr('target')|selectattr('target.0','equalto','photo')|selectattr('target.1','equalto',ph.id)|list %}
+<div class="thumb"><a href="/photo/{{ ph.id }}"><img src="/photo/{{ ph.id }}/img?thumb=1" alt="" loading="lazy"></a>
+<div class="in"><b>{{ ph.face or ph.name }}</b><br><span class="mute">{{ ph.part or '部位未設定' }}{% if ph.building_id %} / {{ c.bname[ph.building_id] }}{% endif %}</span><br>
+{% for t in ph.tags %}<span class="tag">{{ t }}</span>{% endfor %}
+{% for f in pf if f.sev!='info' %}<br><span class="badge b-{{ f.sev }}">{{ f.title[:26] }}</span>{% endfor %}</div></div>
+{% else %}<p class="mute">写真がありません。</p>{% endfor %}</div>
+{% endblock %}

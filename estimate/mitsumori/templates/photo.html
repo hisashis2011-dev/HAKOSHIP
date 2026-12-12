@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "_m.html" import findings %}{% block body %}
+<div class="grid g2" style="grid-template-columns:3fr 2fr">
+<div class="card"><h2>{{ ph.name }} <span class="small mute">{{ ph.width }}×{{ ph.height }}px / 撮影 {{ ph.taken_at or '不明' }} / 鮮明度 {{ ph.blur }} / 輝度 {{ ph.brightness }}</span></h2>
+<div id="ptool"><img id="pimg" src="/photo/{{ ph.id }}/img" alt=""><canvas id="pcv"></canvas></div>
+<h3>写真から長さ・面積を測る(参考値)</h3>
+<p class="small mute">① 写真に写る寸法が分かるもの(スケール・窓枠など)を基準線として引き実寸を入力 → ② 長さ/面積を測定。<b>正面から撮った平面のみ有効</b>で、斜めの写真は誤差が大きくなります。結果は「未確認」で登録され、現地実測の確認が必要です。</p>
+<p><button type="button" class="btn sub sm" id="m-ref">基準線を引く</button> <button type="button" class="btn sub sm" id="m-len">長さを測る</button>
+<button type="button" class="btn sub sm" id="m-area">面積を測る</button> <button type="button" class="btn sub sm" id="m-fin">確定</button> <button type="button" class="btn sub sm" id="m-clear">やり直し</button></p>
+<p id="refrow" class="hide">基準の実寸 <input id="reflen" class="s" placeholder="1.0"> m <button type="button" class="btn sm" id="refset">基準を設定</button></p>
+<p class="small" id="scaleinfo"></p><p id="pmsg" class="small" style="color:var(--pri)">「基準線を引く」から始めてください</p>
+<form id="mform" class="hide" method="post" action="/photo/{{ ph.id }}/measure"><div class="grid g2"><div><label>登録先の棟</label><select name="building_id">{% for b in p.buildings %}<option value="{{ b.id }}" {{ 'selected' if ph.building_id==b.id }}>{{ b.name }}</option>{% endfor %}</select></div>
+<div><label>計測区分</label><select name="key" id="mkey">{% for k, v in keys.items() %}<option value="{{ k }}" data-kind="{{ v[2] }}">{{ v[0] }} ({{ v[1] }})</option>{% endfor %}</select></div>
+<div><label>名称</label><input name="label" value="{{ ph.face }}"></div><div><label>測定値 <span id="mkind"></span></label><input name="value" id="mval" required></div></div>
+<label>根拠</label><input name="basis" id="mbasis"><p><button class="btn sm">未確認の計測として登録</button></p></form></div>
+
+<div><div class="card"><h2>分類・劣化タグ</h2>
+<form method="post" action="/photo/{{ ph.id }}"><label>棟</label><select name="building_id"><option value="">指定しない</option>{% for b in p.buildings %}<option value="{{ b.id }}" {{ 'selected' if ph.building_id==b.id }}>{{ b.name }}</option>{% endfor %}</select>
+<label>部位</label><select name="part"><option value="">未設定</option>{% for x in PHOTO_PARTS %}<option {{ 'selected' if ph.part==x }}>{{ x }}</option>{% endfor %}</select>
+<label>面・箇所名(計測の名称と一致させると「写真あり」と判定)</label><input name="face" value="{{ ph.face }}" placeholder="例: 北面">
+<label>劣化・状態タグ(見積の抜け検出に使用)</label><div class="chk">{% for t in DEFECT_TAGS %}<label><input type="checkbox" name="tags" value="{{ t }}" {{ 'checked' if t in ph.tags }}> {{ t }}</label><br>{% endfor %}</div>
+<label>メモ</label><input name="note" value="{{ ph.note }}"><p><button class="btn">保存</button></p></form></div>
+{% if finds %}<div class="card"><h2>この写真への指摘</h2>{{ findings(finds, p) }}</div>{% endif %}
+<div class="card"><h2>AI判定(任意)</h2>
+{% if ai_status.enabled %}<form method="post" action="/photo/{{ ph.id }}/ai" data-confirm="{{ '画像を外部のAI(' ~ ai_status.label ~ ')へ送信します。よろしいですか?' if ai_status.external else 'ローカルAIへ画像を送信します。' }}"><button class="btn sub sm">この写真をAIで判定</button></form>
+{% if ai_res %}<p>部位: <b>{{ ai_res.part or '—' }}</b> / 候補: {% for t in ai_res.tags %}<span class="tag">{{ t }}</span>{% else %}なし{% endfor %}<br><span class="small mute">{{ ai_res.comment }}</span></p>
+<form method="post" action="/photo/{{ ph.id }}/ai/apply"><button class="btn sm">候補を採用(確認のうえ)</button></form>{% endif %}
+{% else %}<p class="small mute">{{ ai_status.label }}。AIなしでも、品質判定・タグによる抜け検出はローカルで動作します。</p>{% endif %}</div>
+<form method="post" action="/photo/{{ ph.id }}/delete" data-confirm="この写真を削除しますか?"><button class="btn dng sm">写真を削除</button></form></div></div>
+{% endblock %}

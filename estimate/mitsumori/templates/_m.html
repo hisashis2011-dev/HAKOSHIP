@@ -1,0 +1,21 @@
+{% macro flink(f, p) -%}
+{%- if f.target -%}{%- set k = f.target[0] -%}{%- set i = f.target[1] -%}
+{%- if k == 'line' %}<a href="/p/{{ p.id }}/lines#l{{ i }}">明細へ →</a>
+{%- elif k == 'lines' %}<a href="/p/{{ p.id }}/lines">明細へ →</a>
+{%- elif k == 'meas' %}<a href="/p/{{ p.id }}/measure#m{{ i }}">計測へ →</a>
+{%- elif k == 'photo' %}<a href="/photo/{{ i }}">写真へ →</a>
+{%- else %}<a href="/p/{{ p.id }}/measure">計測へ →</a>{% endif -%}{%- endif -%}
+{%- endmacro %}
+{% macro findings(list, p, limit=None) %}
+{% for f in (list[:limit] if limit else list) %}
+<div class="find {{ f.sev }}"><span class="badge b-{{ f.sev }}">{{ SEV_LABEL[f.sev] }}</span> <span class="t">{{ f.title }}</span> <span class="mute small">[{{ f.code }}]</span>
+{% if f.detail %}<div class="d">{{ f.detail }}</div>{% endif %}{% if f.fix %}<div class="fx">対処: {{ f.fix }}</div>{% endif %}
+<div class="small">{{ flink(f, p) }}</div></div>
+{% else %}<p class="mute">指摘はありません。</p>{% endfor %}
+{% endmacro %}
+{% macro bsel(name, p, with_all=False, with_none=False, cur=None, cls="") %}
+<select name="{{ name }}" class="{{ cls }}">
+{% if with_all %}<option value="all">全棟(棟ごとに展開)</option>{% endif %}
+{% for b in p.buildings %}<option value="{{ b.id }}" {{ 'selected' if cur==b.id }}>{{ b.name }}</option>{% endfor %}
+{% if with_none %}<option value="none">全体(共通)</option>{% endif %}</select>
+{% endmacro %}

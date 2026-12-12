@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% from "_m.html" import findings %}{% block body %}
+{% set T = c.est.totals %}
+<div class="card"><h2>落ち度チェック結果 <span class="badge b-error">エラー {{ sums.error }}</span> <span class="badge b-warn">注意 {{ sums.warn }}</span> <span class="badge b-info">参考 {{ sums.info }}</span></h2>
+<p class="small mute">すべてローカルのルールで判定しています(AI不使用)。<b>エラーは発行不可</b>、<b>注意は理由を記録すれば発行可</b>です。</p>
+{% if c.verify_errors %}<div class="find error"><b>計算の独立照合が不一致</b>{% for e in c.verify_errors %}<div class="d">{{ e }}</div>{% endfor %}</div>
+{% else %}<p><span class="badge b-ok">計算照合 OK</span> <span class="small mute">Decimal本体と、Fraction+整数演算の独立実装が全{{ c.est.lines|length }}明細・全集計で一致</span></p>{% endif %}
+{% for sev, title in [('error','エラー(要修正)'),('warn','注意(確認が必要)'),('info','参考')] %}{% set fl = c.findings|selectattr('sev','equalto',sev)|list %}
+{% if fl %}<h3>{{ title }}</h3>{{ findings(fl, p) }}{% endif %}{% endfor %}
+{% if not c.findings %}<p class="badge b-ok">指摘はありません</p>{% endif %}</div>
+
+<div class="grid g2">
+<div class="card"><h2>AIレビュー(任意・参考所見)</h2>
+{% if ai_status.enabled %}<p class="small mute">宛名・住所・工事名は送らず、棟名も A/B に置換した数量・明細の要約だけを送ります。<b>AIの所見は合否や金額に影響しません。</b></p>
+<form method="post" action="/p/{{ p.id }}/ai-review" data-confirm="{{ '見積の要約(宛名・住所なし)を外部のAIへ送信します。よろしいですか?' if ai_status.external else 'ローカルAIへ見積の要約を送信します。' }}"><button class="btn sub">AIでレビューする</button></form>
+{% if ai_items is not none %}{% for f in ai_items %}<div class="find {{ f.severity }}"><span class="badge b-{{ f.severity }}">AI</span> {{ f.text }}</div>{% else %}<p class="mute">AIからの追加指摘はありません。</p>{% endfor %}{% endif %}
+{% else %}<p class="small mute">{{ ai_status.label }}。<br>有効にするには環境変数(README参照)を設定します。Claude APIのほか、PC内で動かすローカルLLM(Ollama等)にも対応します。</p>{% endif %}</div>
+
+<div class="card"><h2>見積書の発行</h2>
+<p>税込合計 <b>¥{{ T.total|yen }}</b> / 第{{ (p.revisions[-1].number + 1) if p.revisions else 1 }}版</p>
+<form method="post" action="/p/{{ p.id }}/issue" data-confirm="この内容で発行(固定)します。よろしいですか?">
+{% if sums.warn %}<label>注意{{ sums.warn }}件を確認した理由・対応(必須)</label><textarea name="ack" rows="3" placeholder="例: 脱気筒は既存を流用のため追加なし(現地確認済)"></textarea>{% endif %}
+<p><button class="btn" {{ 'disabled' if sums.error }}>{{ '発行する' if not sums.error else 'エラー解消後に発行できます' }}</button>
+<a class="btn sub" href="/p/{{ p.id }}/preview" target="_blank">下書きプレビュー</a></p></form>
+<p class="small mute">発行すると内容と検算結果を固定し、改ざん検知用ハッシュを付けます。修正が必要なら修正して次の版を発行します。</p></div></div>
+{% endblock %}
