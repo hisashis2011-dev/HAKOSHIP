@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% from "_m.html" import findings %}{% block body %}
+<p class="small mute">数量は<b>ここで入力した計測値から自動で明細へ連動</b>します(手で打ち直さない)。値は1行ごとに小数第2位へ四捨五入して合算します。
+開口部などの<b>控除</b>は「−」を選びます。写真上で測った値は ② 写真 から追加でき、<span class="badge b-warn">未確認</span>のまま発行すると注意が出ます。</p>
+{% for b in p.buildings %}
+{% set bm = rows|selectattr('building_id','equalto',b.id)|list %}
+<div class="card" id="b{{ b.id }}"><h2>{{ b.name }} <span class="small mute">{{ b.floors }}階{% if b.height %} / 高さ{{ b.height }}m{% endif %}{% if b.perimeter %} / 外周{{ b.perimeter }}m{% endif %}</span></h2>
+<table><tr><th>区分</th><th>名称(面・箇所)</th><th>幅/長さ(m)</th><th>高さ(m)</th><th>数量</th><th>±</th><th>目地幅mm</th><th>目地深mm</th><th class="r">算出値</th><th>実測確認</th><th></th></tr>
+{% for m in bm %}{% set k = m.key %}
+<tr class="mrow {{ 'src-photo' if m.source=='photo' and not m.verified }}" id="m{{ m.id }}"><form id="mf{{ m.id }}" method="post" action="/p/{{ p.id }}/measure/{{ m.id }}"></form>
+<td><select class="mkey" name="key" form="mf{{ m.id }}">{% for kk, v in keys.items() %}<option value="{{ kk }}" data-kind="{{ v[2] }}" data-unit="{{ v[1] }}" {{ 'selected' if kk==k }}>{{ v[0] }}</option>{% endfor %}</select></td>
+<td><input name="label" value="{{ m.label }}" form="mf{{ m.id }}" class="w">{% if m.photo_id %} <a class="small" href="/photo/{{ m.photo_id }}">📷</a>{% endif %}</td>
+<td><input class="m f-w" name="w" value="{{ m.w }}" form="mf{{ m.id }}"></td><td><input class="m f-h" name="h" value="{{ m.h }}" form="mf{{ m.id }}"></td>
+<td><input class="s f-n" name="n" value="{{ m.n }}" form="mf{{ m.id }}"></td>
+<td><select name="sign" form="mf{{ m.id }}"><option value="+">＋</option><option value="-" {{ 'selected' if m.sign<0 }}>−控除</option></select></td>
+<td><input class="s f-jw" name="jw" value="{{ m.jw or '' }}" form="mf{{ m.id }}"></td><td><input class="s f-jd" name="jd" value="{{ m.jd or '' }}" form="mf{{ m.id }}"></td>
+<td class="num">{{ '−' if m.sign<0 }}{{ vals[m.id]|qty }} <span class="mute small">{{ keys[k][1] if k in keys }}</span></td>
+<td><label style="display:inline;margin:0"><input type="checkbox" name="verified" value="1" form="mf{{ m.id }}" {{ 'checked' if m.verified }}> {{ '確認済' if m.verified else '未確認' }}</label></td>
+<td style="white-space:nowrap"><button class="btn sm" form="mf{{ m.id }}">保存</button>
+<form method="post" action="/p/{{ p.id }}/measure/{{ m.id }}/delete" style="display:inline" data-confirm="この計測行を削除しますか?"><button class="btn dng sm">✕</button></form></td></tr>
+{% endfor %}
+<tr class="mrow"><form id="af{{ b.id }}" method="post" action="/p/{{ p.id }}/measure"><input type="hidden" name="building_id" value="{{ b.id }}"></form>
+<td><select class="mkey" name="key" form="af{{ b.id }}">{% for kk, v in keys.items() %}<option value="{{ kk }}" data-kind="{{ v[2] }}" data-unit="{{ v[1] }}">{{ v[0] }}</option>{% endfor %}</select></td>
+<td><input name="label" form="af{{ b.id }}" class="w" placeholder="例: 北面 / 窓 / 外階段"></td>
+<td><input class="m f-w" name="w" form="af{{ b.id }}"></td><td><input class="m f-h" name="h" form="af{{ b.id }}"></td><td><input class="s f-n" name="n" value="1" form="af{{ b.id }}"></td>
+<td><select name="sign" form="af{{ b.id }}"><option value="+">＋</option><option value="-">−控除</option></select></td>
+<td><input class="s f-jw" name="jw" form="af{{ b.id }}"></td><td><input class="s f-jd" name="jd" form="af{{ b.id }}"></td>
+<td class="num mprev mute"></td><td></td><td><button class="btn sub sm" form="af{{ b.id }}">追加</button></td></tr></table>
+
+<h3>集計(明細に連動する数量)</h3>
+<table style="width:auto"><tr><th>区分</th><th class="r">加算</th><th class="r">控除</th><th class="r">正味(明細へ)</th></tr>
+{% for (bid, key), v in c.est.qty.items() if bid==b.id %}<tr><td>{{ ALL_KEYS[key][0] if key in ALL_KEYS else key }}</td><td class="num">{{ v[0]|qty }}</td><td class="num">{{ v[1]|qty if v[1] else '' }}</td><td class="num"><b>{{ v[2]|qty }}</b> {{ ALL_KEYS[key][1] if key in ALL_KEYS else '' }}</td></tr>{% else %}<tr><td colspan="4" class="mute">計測がまだありません</td></tr>{% endfor %}</table>
+{% set bf = c.findings|selectattr('target')|selectattr('target.0','in',['meas','building'])|selectattr('target.1','equalto',b.id)|list %}
+{% if bf %}<h3>この棟の指摘</h3>{{ findings(bf, p) }}{% endif %}</div>
+{% endfor %}
+{% endblock %}

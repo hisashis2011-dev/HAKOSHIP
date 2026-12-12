@@ -1,0 +1,30 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>見積書 {{ snap.project.code }}</title><link rel="stylesheet" href="/static/print.css"></head><body>
+<div class="bar"><button data-print="1">印刷 / PDF保存</button> <a href="/p/{{ p.id }}">← 戻る</a>
+{% if draft %}<span class="warnb">下書き(未発行)。エラー {{ sums.error }}件 / 注意 {{ sums.warn }}件</span>{% elif not intact %}<span class="errb">⚠ 発行後に内容が改変されています(ハッシュ不一致)</span>{% else %}<span class="okb">✓ 改ざんなし(ハッシュ {{ rev.sha256[:12] }})</span>{% endif %}</div>
+{% set P = snap.project %}{% set T = snap.totals %}
+<section class="page {{ 'draft' if draft }}">
+<h1>御 見 積 書</h1><div class="meta"><div>No. {{ P.code }}{% if snap.number %}-{{ snap.number }}{% endif %}<br>{% if snap.issued_at %}発行日 {{ snap.issued_at[:10] }}{% endif %}</div></div>
+<div class="to"><div class="client">{{ P.client }} {{ P.honorific }}</div><p>下記のとおり御見積申し上げます。</p></div>
+<table class="cover"><tr><th>工事名</th><td>{{ P.title }}</td></tr><tr><th>現場</th><td>{{ P.site }}</td></tr><tr><th>有効期限</th><td>{{ P.valid_until }}</td></tr><tr><th>支払条件</th><td>{{ P.payment_terms }}</td></tr></table>
+<div class="grand"><span>御見積金額(税込)</span><b>¥ {{ T.total|yen }}</b></div>
+<table class="tot"><tr><td>直接工事費</td><td class="n">{{ T.direct|yen }}</td></tr><tr><td>諸経費</td><td class="n">{{ T.overhead|yen }}</td></tr>
+{% if T.mgmt %}<tr><td>現場管理費</td><td class="n">{{ T.mgmt|yen }}</td></tr>{% endif %}{% if T.discount %}<tr><td>お値引</td><td class="n">−{{ T.discount|yen }}</td></tr>{% endif %}
+<tr><td>合計(税抜)</td><td class="n">{{ T.taxable|yen }}</td></tr><tr><td>消費税({{ snap.params.tax_rate|pct }})</td><td class="n">{{ T.tax|yen }}</td></tr><tr class="g"><td>御見積金額(税込)</td><td class="n">{{ T.total|yen }}</td></tr></table>
+{% if snap.groups|length > 1 %}<table class="tot"><tr><th colspan="2">棟別 直接工事費</th></tr>{% for g in snap.groups %}<tr><td>{{ g.building }}</td><td class="n">{{ g.subtotal|yen }}</td></tr>{% endfor %}</table>{% endif %}
+{% if snap.phases|length > 1 or (snap.phases|length==1 and snap.phases.keys()|first) %}<table class="tot"><tr><th colspan="2">工区別 直接工事費</th></tr>{% for k, v in snap.phases.items() %}<tr><td>{{ k or '(工区なし)' }}</td><td class="n">{{ v|yen }}</td></tr>{% endfor %}</table>{% endif %}
+<div class="co">{% if COMPANY.name %}<b>{{ COMPANY.name }}</b><br>{{ COMPANY.address }} {{ COMPANY.tel }}{% if COMPANY.reg %}<br>登録番号 {{ COMPANY.reg }}{% endif %}{% endif %}</div>
+{% if P.remarks %}<div class="rem"><b>備考</b><br>{{ P.remarks }}</div>{% endif %}</section>
+
+<section class="page {{ 'draft' if draft }}"><h2>見 積 内 訳 書 <span class="sub">{{ P.title }}</span></h2>
+<table class="det"><tr><th>項目</th><th>仕様</th><th class="n">数量</th><th>単位</th><th class="n">単価</th><th class="n">金額</th></tr>
+{% for g in snap.groups %}<tr class="grp"><td colspan="6">■ {{ g.building }}</td></tr>
+{% for l in g.lines %}<tr><td>{{ l.name }}{% if l.phase %} <span class="ph">[{{ l.phase }}]</span>{% endif %}</td><td>{{ l.spec }}</td><td class="n">{{ l.qty|qty }}</td><td>{{ l.unit }}</td><td class="n">{{ l.price|yen }}</td><td class="n">{{ l.amount|yen }}</td></tr>{% endfor %}
+<tr class="sub"><td colspan="5">{{ g.building }} 小計</td><td class="n">{{ g.subtotal|yen }}</td></tr>{% endfor %}
+<tr class="sub"><td colspan="5">直接工事費 合計</td><td class="n">{{ T.direct|yen }}</td></tr>
+<tr><td colspan="5">諸経費 ({{ snap.params.overhead_rate|pct }})</td><td class="n">{{ T.overhead|yen }}</td></tr>
+{% if T.mgmt %}<tr><td colspan="5">現場管理費 ({{ snap.params.mgmt_rate|pct }})</td><td class="n">{{ T.mgmt|yen }}</td></tr>{% endif %}
+{% if T.discount %}<tr><td colspan="5">お値引</td><td class="n">−{{ T.discount|yen }}</td></tr>{% endif %}
+<tr class="sub"><td colspan="5">合計(税抜)</td><td class="n">{{ T.taxable|yen }}</td></tr><tr><td colspan="5">消費税</td><td class="n">{{ T.tax|yen }}</td></tr>
+<tr class="g"><td colspan="5">税込合計</td><td class="n">{{ T.total|yen }}</td></tr></table>
+<p class="foot">数量は小数第2位表示の値で計算しています(数量×単価=金額は{{ MODE_LABEL[snap.params.round_line] }})。{% if snap.number %}第{{ snap.number }}版 / 検証コード {{ rev.sha256[:12] }}{% endif %}</p></section>
+<script src="/static/app.js"></script></body></html>

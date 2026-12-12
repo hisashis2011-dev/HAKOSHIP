@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block body %}
+<div class="grid g2" style="grid-template-columns:2fr 1fr">
+<div class="card"><h2>案件一覧</h2>
+<table><tr><th>案件番号</th><th>工事名 / 宛名</th><th class="r">税込合計</th><th>チェック</th><th>発行</th><th>更新</th></tr>
+{% for r in rows %}<tr><td><a href="/p/{{ r.p.id }}">{{ r.p.code }}</a></td><td><a href="/p/{{ r.p.id }}">{{ r.p.title or '(未入力)' }}</a><br><span class="mute small">{{ r.p.client }}</span></td>
+<td class="num">¥{{ r.total|yen }}</td>
+<td>{% if r.sum.error %}<span class="badge b-error">エラー {{ r.sum.error }}</span> {% endif %}{% if r.sum.warn %}<span class="badge b-warn">注意 {{ r.sum.warn }}</span>{% endif %}{% if not r.sum.error and not r.sum.warn %}<span class="badge b-ok">OK</span>{% endif %}</td>
+<td>{{ ('第%d版'|format(r.rev)) if r.rev else '—' }}</td><td class="mute small">{{ r.p.updated_at }}</td></tr>
+{% else %}<tr><td colspan="6" class="mute">まだ案件がありません。右のフォームから作成してください。</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>新規案件</h2>
+<form method="post" action="/projects"><label>工事名</label><input name="title" placeholder="例: ○○マンション 大規模修繕工事" required>
+<label>宛名(お客様)</label><input name="client"><label>現場住所</label><input name="site"><p><button class="btn">作成して計測へ</button></p></form>
+<p class="small mute">作成後、棟(建物)を登録 → 計測 → 写真 → 明細の順に進めると、数量が自動連動し計算ミスを防げます。</p></div></div>
+{% endblock %}

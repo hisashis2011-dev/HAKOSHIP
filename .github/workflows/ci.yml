@@ -13,3 +13,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
+      - name: 見積書作成アプリ(estimate/)
+        run: |
+          pip install -r estimate/requirements.txt
+          cd estimate && python -m pytest -q

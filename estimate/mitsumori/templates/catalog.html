@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}
+<div class="card"><h2>単価マスタ</h2><p class="small mute">初期値は<b>目安</b>です。必ず自社の実績単価へ置き換えてください。「下限/上限」を外れた単価は、見積入力時に入力ミス疑いとして警告されます。マスタを変えても作成済みの見積の単価は変わりません。</p>
+<p><a class="btn sub sm" href="/catalog.csv">単価CSV出力</a>
+<form method="post" action="/catalog-import" enctype="multipart/form-data" style="display:inline"><input type="file" name="file" accept=".csv" required> <button class="btn sm">CSV取込</button></form></p>
+<table><tr><th>コード</th><th>区分</th><th>名称</th><th>仕様</th><th>単位</th><th class="r">単価</th><th class="r">下限</th><th class="r">上限</th><th>役割</th><th>連動</th><th></th></tr>
+{% for r in rows %}<tr id="c{{ r.code }}"><form id="cf{{ r.code }}" method="post" action="/catalog/{{ r.code }}"></form><td>{{ r.code }}</td><td class="small">{{ r.section }}</td>
+<td><input name="name" value="{{ r.name }}" form="cf{{ r.code }}"></td><td><input name="spec" value="{{ r.spec }}" form="cf{{ r.code }}"></td><td><input class="s" name="unit" value="{{ r.unit }}" form="cf{{ r.code }}"></td>
+<td><input class="m" name="price" value="{{ r.price }}" form="cf{{ r.code }}" style="text-align:right"></td><td><input class="m" name="pmin" value="{{ r.pmin }}" form="cf{{ r.code }}" style="text-align:right"></td>
+<td><input class="m" name="pmax" value="{{ r.pmax }}" form="cf{{ r.code }}" style="text-align:right"></td><td class="small mute">{{ r.role or '' }}</td><td class="small mute">{{ ALL_KEYS[r.qty_key][0] if r.qty_key in ALL_KEYS else '' }}</td>
+<td><button class="btn sm" form="cf{{ r.code }}">保存</button></td></tr>{% endfor %}</table></div>
+{% endblock %}

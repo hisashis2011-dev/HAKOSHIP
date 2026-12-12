@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}見積書作成{% endblock %}</title><link rel="stylesheet" href="/static/app.css"></head>
+<body>
+<header class="top"><a class="brand" href="/">見積書作成</a><a href="/">案件一覧</a><a href="/catalog">単価マスタ</a>
+<span class="ai {{ 'on' if ai_status.enabled }}">{{ ai_status.label }}</span></header>
+{% if p %}<div class="proj"><h1>{{ p.title or '(工事名 未入力)' }}<small>{{ p.code }} / {{ p.client or '宛名未入力' }}</small></h1>
+<nav class="tabs">
+{% set cnt = sums if sums is defined else None %}
+{% for k, label, href in [('overview','概要・設定','/p/%d'|format(p.id)),('measure','① 計測','/p/%d/measure'|format(p.id)),('photos','② 写真','/p/%d/photos'|format(p.id)),('lines','③ 明細','/p/%d/lines'|format(p.id)),('checks','④ チェック・発行','/p/%d/checks'|format(p.id))] %}
+<a href="{{ href }}" class="{{ 'on' if tab==k }}">{{ label }}{% if k=='checks' and cnt %}{% if cnt.error %}<span class="cnt b-error">{{ cnt.error }}</span>{% endif %}{% if cnt.warn %}<span class="cnt b-warn">{{ cnt.warn }}</span>{% endif %}{% endif %}</a>
+{% endfor %}<a href="/p/{{ p.id }}/preview" target="_blank">見積書プレビュー ↗</a></nav></div>{% endif %}
+{% if msg %}<div class="flash ok">{{ msg }}</div>{% endif %}{% if err %}<div class="flash err">{{ err }}</div>{% endif %}
+<main>{% block body %}{% endblock %}</main><script src="/static/app.js"></script></body></html>

@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% from "_m.html" import bsel %}{% block body %}
+{% set T = c.est.totals %}
+<div class="grid g3">
+<div class="card"><h2>テンプレートで追加</h2><form method="post" action="/p/{{ p.id }}/lines/add">
+<select name="template">{% for k, t in TEMPLATES.items() %}<option value="{{ k }}">{{ t.label }}</option>{% endfor %}</select>
+<div style="display:flex;gap:6px;margin-top:6px">{{ bsel('target', p, with_all=True, with_none=True) }}<input name="phase" placeholder="工区(任意)" class="m"></div>
+<p><button class="btn sm">追加</button> <span class="small mute">数量は計測に自動連動</span></p></form></div>
+<div class="card"><h2>単価マスタから1項目追加</h2><form method="post" action="/p/{{ p.id }}/lines/add">
+<select name="code">{% for sec in SECTIONS %}<optgroup label="{{ sec }}">{% for i in catalog if i.section==sec %}<option value="{{ i.code }}">{{ i.name }} {{ i.spec }} ({{ i.unit }})</option>{% endfor %}</optgroup>{% endfor %}</select>
+<div style="display:flex;gap:6px;margin-top:6px">{{ bsel('target', p, with_all=True, with_none=True) }}<input name="phase" placeholder="工区(任意)" class="m"></div>
+<p><button class="btn sm">追加</button></p></form></div>
+<div class="card"><h2>自由入力の行</h2><form method="post" action="/p/{{ p.id }}/lines/free">
+<input name="name" placeholder="名称" required><div style="display:flex;gap:6px;margin-top:6px"><input name="qty" value="1" class="s"><input name="unit" value="式" class="s"><input name="unit_price" placeholder="単価" class="m"></div>
+<div style="display:flex;gap:6px;margin-top:6px">{{ bsel('target', p, with_none=True) }}<input name="basis" placeholder="数量の根拠"></div>
+<p><button class="btn sm">追加</button></p></form></div></div>
+
+{% for bid, bname in groups %}{% set ls = rows|selectattr('building_id','equalto',bid)|list %}{% if ls %}
+<div class="card"><h2>{{ bname }} <span class="small mute">小計 ¥{{ c.est.by_building.get(bid,0)|yen }}</span></h2>
+<table><tr><th>工区</th><th>項目 / 仕様</th><th>数量の出所</th><th class="r">数量</th><th>単位</th><th class="r">単価</th><th class="r">金額</th><th class="r">原価単価</th><th>根拠メモ</th><th></th></tr>
+{% for l in ls %}{% set cl = byid[l.id] %}
+<tr class="lrow" id="l{{ l.id }}"><form id="lf{{ l.id }}" method="post" action="/p/{{ p.id }}/lines/{{ l.id }}"></form>
+<td><input class="s" name="phase" value="{{ l.phase }}" form="lf{{ l.id }}"></td>
+<td><input name="name" value="{{ l.name }}" form="lf{{ l.id }}"><input name="spec" value="{{ l.spec }}" form="lf{{ l.id }}" class="mute small" placeholder="仕様"></td>
+<td><select class="qkey" name="qty_key" form="lf{{ l.id }}"><option value="">手入力</option>{% for k, v in ALL_KEYS.items() %}<option value="{{ k }}" {{ 'selected' if l.qty_key==k }}>計測: {{ v[0] }}</option>{% endfor %}</select>
+<input class="s qman" name="qty_manual" value="{{ l.qty_manual or '' }}" form="lf{{ l.id }}"> <span class="small mute">×</span><input class="s" name="factor" value="{{ l.factor }}" form="lf{{ l.id }}" title="係数"></td>
+<td class="num"><b>{{ cl.qty|qty }}</b></td><td><input class="s" name="unit" value="{{ l.unit }}" form="lf{{ l.id }}"></td>
+<td><input class="m" name="unit_price" value="{{ l.unit_price }}" form="lf{{ l.id }}" style="text-align:right"></td><td class="num"><b>{{ cl.amount|yen }}</b></td>
+<td><input class="m" name="cost_price" value="{{ l.cost_price if l.cost_price is not none else '' }}" form="lf{{ l.id }}" style="text-align:right"></td>
+<td><input name="basis" value="{{ l.basis }}" form="lf{{ l.id }}" placeholder="手入力数量の根拠"></td>
+<td style="white-space:nowrap"><button class="btn sm" form="lf{{ l.id }}">保存</button>
+<form method="post" action="/p/{{ p.id }}/lines/{{ l.id }}/delete" style="display:inline" data-confirm="この行を削除しますか?"><button class="btn dng sm">✕</button></form></td></tr>
+{% set lf = c.findings|selectattr('target')|selectattr('target.0','equalto','line')|selectattr('target.1','equalto',l.id)|list %}
+{% for f in lf %}<tr><td></td><td colspan="9" class="small"><span class="badge b-{{ f.sev }}">{{ SEV_LABEL[f.sev] }}</span> {{ f.title }}</td></tr>{% endfor %}
+{% endfor %}</table></div>{% endif %}{% endfor %}
+{% if not rows %}<div class="card mute">明細がありません。上のテンプレートで追加してください(足場・外壁塗装・シーリング・防水)。</div>{% endif %}
+
+<div class="card"><h2>金額の積み上げ</h2><div class="grid g2"><table class="sum">
+<tr><td>直接工事費(明細の合計)</td><td class="num">{{ T.direct|yen }}</td></tr><tr><td>諸経費 {{ p.overhead_rate|pct }} <span class="mute small">({{ MODE_LABEL[p.round_line] }})</span></td><td class="num">{{ T.overhead|yen }}</td></tr>
+{% if T.mgmt %}<tr><td>現場管理費 {{ p.mgmt_rate|pct }}</td><td class="num">{{ T.mgmt|yen }}</td></tr>{% endif %}
+<tr><td>小計</td><td class="num">{{ T.subtotal|yen }}</td></tr>{% if T.discount %}<tr><td>値引</td><td class="num">−{{ T.discount|yen }}</td></tr>{% endif %}
+<tr><td>税抜金額</td><td class="num">{{ T.taxable|yen }}</td></tr><tr><td>消費税 {{ p.tax_rate|pct }} <span class="mute small">({{ MODE_LABEL[p.round_tax] }})</span></td><td class="num">{{ T.tax|yen }}</td></tr>
+<tr class="tot"><td>税込合計</td><td class="num">¥{{ T.total|yen }}</td></tr></table>
+<div><h3>工種別(内訳区分)</h3><table>{% for s, v in c.est.by_section.items() %}<tr><td>{{ s }}</td><td class="num">{{ v|yen }}</td></tr>{% endfor %}</table>
+<p><a class="btn sub sm" href="/p/{{ p.id }}/lines.csv">明細CSV</a></p></div></div></div>
+{% endblock %}

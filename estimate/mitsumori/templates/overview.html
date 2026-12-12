@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% from "_m.html" import findings %}{% block body %}
+{% set T = c.est.totals %}
+<div class="grid g3">
+<div class="card"><h2>見積金額</h2><div class="kpi">¥{{ T.total|yen }} <span class="small mute">税込</span></div>
+<table class="sum"><tr><td>直接工事費</td><td class="num">{{ T.direct|yen }}</td></tr>
+<tr><td>諸経費 ({{ p.overhead_rate|pct }})</td><td class="num">{{ T.overhead|yen }}</td></tr>
+{% if T.mgmt %}<tr><td>現場管理費 ({{ p.mgmt_rate|pct }})</td><td class="num">{{ T.mgmt|yen }}</td></tr>{% endif %}
+{% if T.discount %}<tr><td>値引</td><td class="num">−{{ T.discount|yen }}</td></tr>{% endif %}
+<tr><td>税抜</td><td class="num">{{ T.taxable|yen }}</td></tr><tr><td>消費税 ({{ p.tax_rate|pct }})</td><td class="num">{{ T.tax|yen }}</td></tr>
+<tr class="tot"><td>合計</td><td class="num">{{ T.total|yen }}</td></tr></table>
+{% if T.margin is not none %}<p class="small">粗利率(工事部分): <b>{{ '%.1f'|format(T.margin*100) }}%</b></p>{% endif %}</div>
+<div class="card"><h2>チェック状況</h2>
+<p><span class="badge b-error">エラー {{ sums.error }}</span> <span class="badge b-warn">注意 {{ sums.warn }}</span> <span class="badge b-info">参考 {{ sums.info }}</span></p>
+{% if c.verify_errors %}<p class="badge b-error">計算の独立照合が不一致です</p>{% else %}<p class="small"><span class="badge b-ok">計算照合 OK</span> 本体(Decimal)と独立実装(分数)の再計算が全明細・全集計で一致</p>{% endif %}
+{{ findings(c.findings, p, 4) }}<p><a class="btn sub sm" href="/p/{{ p.id }}/checks">すべて見る・発行へ</a></p></div>
+<div class="card"><h2>発行履歴</h2>
+{% for r in p.revisions|reverse %}<p><a href="/p/{{ p.id }}/rev/{{ r.number }}" target="_blank">第{{ r.number }}版</a> ¥{{ r.total|yen }} <span class="mute small">{{ r.issued_at }} / {{ r.sha256[:8] }}</span></p>
+{% else %}<p class="mute">未発行です。④でチェックを通すと発行できます。</p>{% endfor %}</div></div>
+
+<div class="grid g2">
+<div class="card"><h2>案件情報・計算設定</h2>
+<form method="post" action="/p/{{ p.id }}/settings">
+<label>工事名</label><input name="title" value="{{ p.title }}"><div style="display:flex;gap:8px"><div style="flex:1"><label>宛名</label><input name="client" value="{{ p.client }}"></div><div style="width:80px"><label>敬称</label><input name="honorific" value="{{ p.honorific }}"></div></div>
+<label>現場住所</label><input name="site" value="{{ p.site }}">
+<div style="display:flex;gap:8px"><div><label>有効期限</label><input name="valid_until" value="{{ p.valid_until }}" placeholder="YYYY-MM-DD"></div></div>
+<label>対象工種(漏れチェックに使用)</label><div class="chk">{% for w in ['足場','塗装','防水','シーリング'] %}<label><input type="checkbox" name="works" value="{{ w }}" {{ 'checked' if w in p.works.split(',') }}> {{ w }}</label>{% endfor %}
+<label><input type="checkbox" name="scaffold_exempt" value="1" {{ 'checked' if p.scaffold_exempt }}> 足場は別途/既存足場を使用(足場の抜けを指摘しない)</label></div>
+<div class="grid g3"><div><label>消費税率(%)</label><input name="tax_rate" value="{{ p.tax_rate|pctin }}"></div>
+<div><label>諸経費率(%)</label><input name="overhead_rate" value="{{ p.overhead_rate|pctin }}"></div>
+<div><label>現場管理費率(%)</label><input name="mgmt_rate" value="{{ p.mgmt_rate|pctin }}"></div>
+<div><label>値引額(円・税抜)</label><input name="discount" value="{{ p.discount }}"></div>
+<div><label>目標粗利率(%)</label><input name="min_margin" value="{{ p.min_margin|pctin }}"></div><div></div>
+<div><label>明細の端数処理</label><select name="round_line">{% for k,v in MODE_LABEL.items() %}<option value="{{ k }}" {{ 'selected' if p.round_line==k }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label>消費税の端数処理</label><select name="round_tax">{% for k,v in MODE_LABEL.items() %}<option value="{{ k }}" {{ 'selected' if p.round_tax==k }}>{{ v }}</option>{% endfor %}</select></div></div>
+<label>支払条件</label><textarea name="payment_terms" rows="2">{{ p.payment_terms }}</textarea><label>備考(見積書に印字)</label><textarea name="remarks" rows="3">{{ p.remarks }}</textarea>
+<p><button class="btn">保存</button></p></form></div>
+
+<div><div class="card"><h2>棟(建物)</h2><p class="small mute">大規模改修は棟ごとに登録します。外周長・高さを入れると、計測値との整合を自動で検算します。</p>
+<table><tr><th>棟名</th><th>階数</th><th>高さ(m)</th><th>外周長(m)</th><th></th></tr>
+{% for b in p.buildings %}<tr><form id="bf{{ b.id }}" method="post" action="/p/{{ p.id }}/buildings/{{ b.id }}"></form>
+<td><input form="bf{{ b.id }}" name="name" value="{{ b.name }}"></td><td><input class="s" form="bf{{ b.id }}" name="floors" value="{{ b.floors }}"></td>
+<td><input class="s" form="bf{{ b.id }}" name="height" value="{{ b.height or '' }}"></td><td><input class="s" form="bf{{ b.id }}" name="perimeter" value="{{ b.perimeter or '' }}"></td>
+<td style="white-space:nowrap"><button class="btn sm" form="bf{{ b.id }}">保存</button>
+<form method="post" action="/p/{{ p.id }}/buildings/{{ b.id }}/delete" style="display:inline" data-confirm="この棟の計測・明細も削除されます。よろしいですか?"><button class="btn dng sm">削除</button></form></td></tr>{% endfor %}
+<tr><form id="nb" method="post" action="/p/{{ p.id }}/buildings"></form><td><input form="nb" name="name" placeholder="例: B棟" required></td><td><input class="s" form="nb" name="floors" value="5"></td>
+<td><input class="s" form="nb" name="height"></td><td><input class="s" form="nb" name="perimeter"></td><td><button class="btn sub sm" form="nb">棟を追加</button></td></tr></table></div>
+
+<div class="card"><h2>材料拾い(目安)</h2>
+{% if mats %}<table><tr><th>棟</th><th>項目</th><th class="r">数量</th><th class="r">必要量</th><th class="r">缶/本</th></tr>
+{% for m in mats %}<tr><td>{{ m.building }}</td><td>{{ m.name }}<br><span class="mute small">{{ m.note }}</span></td><td class="num">{{ m.qty|qty }}{{ m.unit }}</td><td class="num">{{ (m.kg ~ 'kg') if m.kg else '' }}</td><td class="num">{{ m.packs }}{{ ('缶(' ~ m.pack_kg ~ 'kg)') if m.pack_kg else '本' }}</td></tr>{% endfor %}</table>
+<p class="small mute">塗布量・缶容量は単価マスタの初期値です。メーカー仕様書で確認してください。見積金額には影響しません。</p>{% else %}<p class="mute">計測と明細が入ると、塗料の缶数・シーリング材の本数を自動で拾います。</p>{% endif %}</div>
+
+<div class="card"><h2>案件の削除</h2><form method="post" action="/p/{{ p.id }}/delete" data-confirm="案件と写真をすべて削除します。元に戻せません。"><input name="confirm" placeholder="案件番号 {{ p.code }} を入力"> <button class="btn dng sm">削除</button></form></div></div></div>
+{% endblock %}
